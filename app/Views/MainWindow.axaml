@@ -1,0 +1,673 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DepreciacionApp.ViewModels"
+        xmlns:models="using:DepreciacionApp.Services"
+        xmlns:controls="using:DepreciacionApp.Controls"
+        x:Class="DepreciacionApp.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        x:CompileBindings="True"
+        Title="Depreciador GT - Contabilidad &amp; Legislación Tributaria (Dto. 10-2012, 27-92, 2-70)"
+        Width="1320" Height="820" MinWidth="1120" MinHeight="660"
+        WindowStartupLocation="CenterScreen"
+        Background="#121215" Foreground="#F3F4F6">
+
+    <Window.Styles>
+        <!-- Tarjetas de sección del formulario -->
+        <Style Selector="Border.section-card">
+            <Setter Property="Background" Value="#1B1B20" />
+            <Setter Property="BorderBrush" Value="#2A2A32" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="12,10" />
+        </Style>
+
+        <Style Selector="TextBlock.section-title">
+            <Setter Property="FontSize" Value="10.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="LetterSpacing" Value="0.6" />
+            <Setter Property="Foreground" Value="#9CA3AF" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+        </Style>
+
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="#D4D4D8" />
+        </Style>
+
+        <Style Selector="TextBlock.num">
+            <Setter Property="FontFamily" Value="DejaVu Sans Mono, Liberation Mono, Consolas, monospace" />
+            <Setter Property="FontSize" Value="12.5" />
+        </Style>
+
+        <!-- Jerarquía y espaciado de pestañas -->
+        <Style Selector="TabControl">
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="TabItem">
+            <Setter Property="FontSize" Value="14.5" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="#9CA3AF" />
+            <Setter Property="Padding" Value="14,8" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="MinHeight" Value="38" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0,0,0,2" />
+        </Style>
+        <Style Selector="TabItem:pointerover">
+            <Setter Property="Foreground" Value="#E4E4E7" />
+        </Style>
+        <Style Selector="TabItem:selected">
+            <Setter Property="Foreground" Value="#F3F4F6" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="BorderBrush" Value="#3B82F6" />
+            <Setter Property="BorderThickness" Value="0,0,0,2" />
+        </Style>
+
+        <!-- Encabezados de DataGrid estirables para alinear columnas numéricas -->
+        <Style Selector="DataGridColumnHeader">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Background" Value="#202026" />
+            <Setter Property="Foreground" Value="#A1A1AA" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="8,6" />
+        </Style>
+    </Window.Styles>
+
+    <Grid>
+        <!-- Contenido principal -->
+        <Grid ColumnDefinitions="390,*" Margin="18">
+            <!-- Panel Izquierdo: Formulario compacto + Botones anclados -->
+            <Grid Grid.Column="0" RowDefinitions="*,Auto" Margin="0,0,18,0">
+                <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+                    <StackPanel Spacing="10">
+                        <StackPanel Spacing="2" Margin="2,0,0,2">
+                            <TextBlock Text="Datos del Activo (GT)" FontSize="18" FontWeight="Bold" Foreground="#F3F4F6"/>
+                            <TextBlock Text="Registro fiscal y parámetros de depreciación" FontSize="11.5" Foreground="#9CA3AF"/>
+                        </StackPanel>
+
+                        <!-- Bloque 1: Datos del bien -->
+                        <Border Classes="section-card">
+                            <StackPanel Spacing="8">
+                                <TextBlock Classes="section-title" Text="DATOS DEL BIEN"/>
+
+                                <StackPanel Spacing="4">
+                                    <TextBlock Classes="field-label" Text="Nombre / Descripción del Bien"/>
+                                    <TextBox Text="{Binding NombreActivo}" Watermark="Ej: Vehículo Toyota Hilux 2024" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="4">
+                                    <TextBlock Classes="field-label" Text="Clasificación Fiscal (Art. 28 Dto. 10-2012)"/>
+                                    <ComboBox ItemsSource="{Binding CategoriasActivo}"
+                                              SelectedItem="{Binding CategoriaSeleccionada}"
+                                              HorizontalAlignment="Stretch"/>
+                                </StackPanel>
+
+                                <CheckBox IsChecked="{Binding IncluyeTerrenoSinDesglosar}"
+                                          IsEnabled="{Binding EsEdificio}"
+                                          Content="Incluye terreno no desglosado (70% / 30%)"
+                                          FontSize="12" Foreground="#A1A1AA"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Bloque 2: Factura e IVA -->
+                        <Border Classes="section-card">
+                            <StackPanel Spacing="8">
+                                <TextBlock Classes="section-title" Text="FACTURA E IVA"/>
+
+                                <StackPanel Spacing="4">
+                                    <TextBlock Classes="field-label" Text="Proveedor"/>
+                                    <TextBox Text="{Binding Proveedor}" Watermark="Nombre o razón social"/>
+                                </StackPanel>
+
+                                <Grid ColumnDefinitions="*,10,*">
+                                    <StackPanel Grid.Column="0" Spacing="4">
+                                        <TextBlock Classes="field-label" Text="Número de factura"/>
+                                        <TextBox Text="{Binding NumeroFactura}" Watermark="Ej: DTE-12345"/>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="2" Spacing="4">
+                                        <TextBlock Classes="field-label" Text="Fecha de adquisición"/>
+                                        <CalendarDatePicker SelectedDate="{Binding FechaAdquisicionCalendario}"
+                                                            SelectedDateFormat="Custom"
+                                                            CustomDateFormatString="dd/MM/yyyy"
+                                                            Watermark="dd/MM/yyyy"
+                                                            HorizontalAlignment="Stretch"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <StackPanel Spacing="4">
+                                    <TextBlock Classes="field-label" Text="Régimen IVA (Decreto 27-92)"/>
+                                    <ComboBox ItemsSource="{Binding RegimenesIva}"
+                                              SelectedItem="{Binding RegimenIvaSeleccionado}"
+                                              HorizontalAlignment="Stretch"/>
+                                </StackPanel>
+
+                                <CheckBox IsChecked="{Binding IvaNoAcreditableCapitalizable}"
+                                          IsEnabled="{Binding EsIvaGeneral}"
+                                          Content="Capitalizar IVA al costo (No acreditable)"
+                                          FontSize="12" Foreground="#A1A1AA"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Bloque 3: Reglas de depreciación -->
+                        <Border Classes="section-card">
+                            <StackPanel Spacing="8">
+                                <TextBlock Classes="section-title" Text="REGLAS DE DEPRECIACIÓN"/>
+
+                                <Grid ColumnDefinitions="*,10,*">
+                                    <StackPanel Grid.Column="0" Spacing="4">
+                                        <TextBlock Classes="field-label" Text="Monto Total Factura"/>
+                                        <NumericUpDown Value="{Binding Costo}"
+                                                       FormatString="N2"
+                                                       Minimum="0"
+                                                       ShowButtonSpinner="False"
+                                                       Watermark="0.00"
+                                                       HorizontalContentAlignment="Right">
+                                            <NumericUpDown.InnerLeftContent>
+                                                <TextBlock Text="Q" Foreground="#9CA3AF" FontWeight="SemiBold"
+                                                           Margin="10,0,4,0" VerticalAlignment="Center"/>
+                                            </NumericUpDown.InnerLeftContent>
+                                        </NumericUpDown>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="2" Spacing="4">
+                                        <TextBlock Classes="field-label" Text="Valor de Desecho"/>
+                                        <NumericUpDown Value="{Binding ValorSalvamento}"
+                                                       FormatString="N2"
+                                                       Minimum="0"
+                                                       ShowButtonSpinner="False"
+                                                       Watermark="0.00"
+                                                       HorizontalContentAlignment="Right">
+                                            <NumericUpDown.InnerLeftContent>
+                                                <TextBlock Text="Q" Foreground="#9CA3AF" FontWeight="SemiBold"
+                                                           Margin="10,0,4,0" VerticalAlignment="Center"/>
+                                            </NumericUpDown.InnerLeftContent>
+                                        </NumericUpDown>
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid ColumnDefinitions="*,10,115" VerticalAlignment="Center">
+                                    <CheckBox Grid.Column="0"
+                                              Content="Tasa contable propia"
+                                              IsChecked="{Binding UsarTasaContablePersonalizada}"
+                                              FontSize="12" Foreground="#D4D4D8"
+                                              VerticalAlignment="Center"/>
+                                    <NumericUpDown Grid.Column="2"
+                                                   Value="{Binding TasaContablePorcentaje}"
+                                                   Minimum="0" Maximum="100"
+                                                   ShowButtonSpinner="False"
+                                                   FormatString="0.00' %'"
+                                                   HorizontalContentAlignment="Right"
+                                                   IsEnabled="{Binding UsarTasaContablePersonalizada}"/>
+                                </Grid>
+
+                                <TextBlock Text="Sin esta opción, la tasa contable coincide con la fiscal. Períodos completos de 12 meses; sin prorrateo por ejercicio."
+                                           TextWrapping="Wrap" FontSize="11.5" Foreground="#9CA3AF"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Botones de acción anclados en la parte inferior -->
+                <Border Grid.Row="1" BorderBrush="#2A2A32" BorderThickness="0,1,0,0" Padding="0,12,6,0" Margin="0,10,0,0">
+                    <Grid ColumnDefinitions="*,8,Auto">
+                        <Button Grid.Column="0"
+                                Content="Calcular y guardar"
+                                Command="{Binding CalcularCommand}"
+                                Background="#2563EB" Foreground="White"
+                                FontWeight="SemiBold" CornerRadius="6"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                VerticalContentAlignment="Center" Height="38"/>
+
+                        <Button Grid.Column="2"
+                                Content="Exportar a CSV"
+                                Command="{Binding ExportarCsvCommand}"
+                                Background="#23232A" Foreground="#E4E4E7"
+                                FontWeight="Medium" CornerRadius="6"
+                                BorderBrush="#3F3F46" BorderThickness="1"
+                                Padding="14,0" HorizontalContentAlignment="Center"
+                                VerticalContentAlignment="Center" Height="38"/>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- Panel Derecho: KPIs + Contexto + Pestañas -->
+            <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*">
+                <!-- Tarjetas KPI con jerarquía semántica -->
+                <Grid Grid.Row="0" ColumnDefinitions="*,10,*,10,*,10,*" Margin="0,0,0,12">
+                    <!-- KPI 1: Base Depreciable -->
+                    <Border Grid.Column="0" Background="#1B1B20" CornerRadius="8" Padding="12,10" BorderBrush="#2A2A32" BorderThickness="1">
+                        <StackPanel Spacing="3">
+                            <TextBlock Text="Base Depreciable" FontSize="11" Foreground="#9CA3AF"/>
+                            <TextBlock Text="{Binding BaseEfectiva, StringFormat='Q {0:N2}'}" FontSize="16" FontWeight="Bold" Foreground="#F3F4F6"/>
+                            <TextBlock Text="{Binding SubtituloBaseDepreciable}" FontSize="11" Foreground="#A1A1AA" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- KPI 2: IVA Crédito Fiscal (único color de acento) -->
+                    <Border Grid.Column="2" Background="#1B1B20" CornerRadius="8" Padding="12,10" BorderBrush="#2A2A32" BorderThickness="1">
+                        <StackPanel Spacing="3">
+                            <TextBlock Text="IVA Crédito Fiscal" FontSize="11" Foreground="#9CA3AF"/>
+                            <TextBlock Text="{Binding IvaCreditoFiscalCalculado, StringFormat='Q {0:N2}'}" FontSize="16" FontWeight="Bold" Foreground="#10B981"/>
+                            <TextBlock Text="{Binding SubtituloIvaCredito}" FontSize="11" Foreground="#A1A1AA" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- KPI 3: Períodos fiscales -->
+                    <Border Grid.Column="4" Background="#1B1B20" CornerRadius="8" Padding="12,10" BorderBrush="#2A2A32" BorderThickness="1">
+                        <StackPanel Spacing="3">
+                            <TextBlock Text="Períodos fiscales" FontSize="11" Foreground="#9CA3AF"/>
+                            <TextBlock Text="{Binding VidaUtilAnios, StringFormat='{}{0} años'}" FontSize="16" FontWeight="Bold" Foreground="#F3F4F6"/>
+                            <TextBlock Text="{Binding SubtituloVidaUtil}" FontSize="11" Foreground="#A1A1AA" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- KPI 4: Primera cuota fiscal -->
+                    <Border Grid.Column="6" Background="#1B1B20" CornerRadius="8" Padding="12,10" BorderBrush="#2A2A32" BorderThickness="1">
+                        <StackPanel Spacing="3">
+                            <TextBlock Text="Primera cuota fiscal" FontSize="11" Foreground="#9CA3AF"/>
+                            <TextBlock Text="{Binding CuotaAnualEstimada, StringFormat='Q {0:N2}'}" FontSize="16" FontWeight="Bold" Foreground="#F3F4F6"/>
+                            <TextBlock Text="{Binding SubtituloCuotaAnual}" FontSize="11" Foreground="#A1A1AA" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Barra de contexto del activo mostrado -->
+                <Border Grid.Row="1" Background="#18181D" CornerRadius="6" Padding="12,8" Margin="0,0,0,10" BorderBrush="#26262E" BorderThickness="1">
+                    <StackPanel Spacing="3">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Text="{Binding ResultadoDescripcion}" FontSize="13" FontWeight="SemiBold" Foreground="#F3F4F6" TextTrimming="CharacterEllipsis"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding BaseCostoDepreciableNeta, StringFormat='Costo neto: Q {0:N2}'}" FontSize="12" Foreground="#A1A1AA"/>
+                                <TextBlock Text="{Binding ValorTerreno, StringFormat='Terreno: Q {0:N2}'}" FontSize="12" Foreground="#A1A1AA"/>
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Text="{Binding AvisoDatos}"
+                                   IsVisible="{Binding AvisoDatos, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                   Foreground="#FBBF24" FontSize="11.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Pestañas principales -->
+                <Border Grid.Row="2" Background="#1B1B20" CornerRadius="8" BorderBrush="#2A2A32" BorderThickness="1" Padding="14,8,14,14">
+                    <TabControl>
+                        <!-- Pestaña 1: Depreciación fiscal + Totales + Gráfico -->
+                        <TabItem Header="Depreciación fiscal">
+                            <Grid RowDefinitions="*,Auto" Margin="0,10,0,0">
+                                <!-- Tabla + Fila fija de totales -->
+                                <Border Grid.Row="0" Background="#141418" CornerRadius="6" BorderBrush="#2A2A32" BorderThickness="1" ClipToBounds="True">
+                                    <Grid RowDefinitions="*,Auto">
+                                        <DataGrid Grid.Row="0"
+                                                  ItemsSource="{Binding ResultadosVista}"
+                                                  AutoGenerateColumns="False"
+                                                  IsReadOnly="True"
+                                                  GridLinesVisibility="Horizontal"
+                                                  HeadersVisibility="Column"
+                                                  BorderThickness="0"
+                                                  Background="Transparent">
+                                            <DataGrid.Columns>
+                                                <DataGridTemplateColumn Width="64">
+                                                    <DataGridTemplateColumn.Header>
+                                                        <TextBlock Text="Año" HorizontalAlignment="Center"/>
+                                                    </DataGridTemplateColumn.Header>
+                                                    <DataGridTemplateColumn.CellTemplate>
+                                                        <DataTemplate DataType="vm:FilaDepreciacionVista">
+                                                            <TextBlock Classes="num" Text="{Binding Anio}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                        </DataTemplate>
+                                                    </DataGridTemplateColumn.CellTemplate>
+                                                </DataGridTemplateColumn>
+
+                                                <DataGridTemplateColumn Width="86">
+                                                    <DataGridTemplateColumn.Header>
+                                                        <TextBlock Text="Período" HorizontalAlignment="Center"/>
+                                                    </DataGridTemplateColumn.Header>
+                                                    <DataGridTemplateColumn.CellTemplate>
+                                                        <DataTemplate DataType="vm:FilaDepreciacionVista">
+                                                            <TextBlock Classes="num" Text="{Binding PeriodoCalendario}" Foreground="#A1A1AA" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                        </DataTemplate>
+                                                    </DataGridTemplateColumn.CellTemplate>
+                                                </DataGridTemplateColumn>
+
+                                                <DataGridTemplateColumn Width="*">
+                                                    <DataGridTemplateColumn.Header>
+                                                        <TextBlock Text="Cuota Anual" HorizontalAlignment="Right" Margin="0,0,10,0"/>
+                                                    </DataGridTemplateColumn.Header>
+                                                    <DataGridTemplateColumn.CellTemplate>
+                                                        <DataTemplate DataType="vm:FilaDepreciacionVista">
+                                                            <TextBlock Classes="num" Text="{Binding CuotaAnual, StringFormat='Q {0:N2}'}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                                        </DataTemplate>
+                                                    </DataGridTemplateColumn.CellTemplate>
+                                                </DataGridTemplateColumn>
+
+                                                <DataGridTemplateColumn Width="*">
+                                                    <DataGridTemplateColumn.Header>
+                                                        <TextBlock Text="Dep. Acumulada" HorizontalAlignment="Right" Margin="0,0,10,0"/>
+                                                    </DataGridTemplateColumn.Header>
+                                                    <DataGridTemplateColumn.CellTemplate>
+                                                        <DataTemplate DataType="vm:FilaDepreciacionVista">
+                                                            <TextBlock Classes="num" Text="{Binding DepreciacionAcumulada, StringFormat='Q {0:N2}'}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                                        </DataTemplate>
+                                                    </DataGridTemplateColumn.CellTemplate>
+                                                </DataGridTemplateColumn>
+
+                                                <DataGridTemplateColumn Width="*">
+                                                    <DataGridTemplateColumn.Header>
+                                                        <TextBlock Text="Valor Libros" HorizontalAlignment="Right" Margin="0,0,10,0"/>
+                                                    </DataGridTemplateColumn.Header>
+                                                    <DataGridTemplateColumn.CellTemplate>
+                                                        <DataTemplate DataType="vm:FilaDepreciacionVista">
+                                                            <TextBlock Classes="num" Text="{Binding ValorEnLibros, StringFormat='Q {0:N2}'}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                                        </DataTemplate>
+                                                    </DataGridTemplateColumn.CellTemplate>
+                                                </DataGridTemplateColumn>
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+
+                                        <!-- Fila fija de totales -->
+                                        <Border Grid.Row="1"
+                                                IsVisible="{Binding TieneResultados}"
+                                                Background="#1F1F26"
+                                                BorderBrush="#32323D"
+                                                BorderThickness="0,1,0,0"
+                                                Padding="0,8">
+                                            <Grid ColumnDefinitions="64,86,*,*,*">
+                                                <TextBlock Grid.Column="0" Grid.ColumnSpan="2"
+                                                           Text="Totales / Cierre"
+                                                           FontSize="12" FontWeight="SemiBold" Foreground="#D4D4D8"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                <TextBlock Grid.Column="2" Classes="num"
+                                                           Text="{Binding TotalCuotaAnual, StringFormat='Q {0:N2}'}"
+                                                           FontWeight="SemiBold" Foreground="#F3F4F6"
+                                                           HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                                <TextBlock Grid.Column="3" Classes="num"
+                                                           Text="{Binding TotalDepreciacionAcumulada, StringFormat='Q {0:N2}'}"
+                                                           FontWeight="SemiBold" Foreground="#10B981"
+                                                           HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                                <TextBlock Grid.Column="4" Classes="num"
+                                                           Text="{Binding ValorFinalEnLibros, StringFormat='Q {0:N2}'}"
+                                                           FontWeight="SemiBold" Foreground="#F3F4F6"
+                                                           HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                            </Grid>
+                                        </Border>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Gráfico comparativo nativo -->
+                                <Border Grid.Row="1" Background="#141418" CornerRadius="6" BorderBrush="#2A2A32" BorderThickness="1"
+                                        Padding="12,10" Margin="0,10,0,0" Height="195">
+                                    <Grid RowDefinitions="Auto,*">
+                                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+                                            <TextBlock Grid.Column="0" Text="Evolución por año fiscal" FontSize="12" FontWeight="SemiBold" Foreground="#D4D4D8"/>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                                    <Border Width="10" Height="10" CornerRadius="2" Background="#3B82F6"/>
+                                                    <TextBlock Text="Valor en Libros" FontSize="11.5" Foreground="#A1A1AA"/>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                                    <Border Width="10" Height="10" CornerRadius="2" Background="#10B981"/>
+                                                    <TextBlock Text="Dep. Acumulada" FontSize="11.5" Foreground="#A1A1AA"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <controls:DepreciacionChartControl Grid.Row="1" ItemsSource="{Binding Resultados}" />
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </TabItem>
+
+                        <!-- Pestaña 2: Partidas Contables de Diario -->
+                        <TabItem Header="Partidas">
+                            <Grid RowDefinitions="Auto,*" Margin="0,10,0,0">
+                                <!-- Selector de período contextual -->
+                                <Border Grid.Row="0" Background="#141418" CornerRadius="6" Padding="10,8" Margin="0,0,0,10" BorderBrush="#2A2A32" BorderThickness="1">
+                                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                        <TextBlock Text="Período de partida contable:" FontSize="12.5" Foreground="#D4D4D8" VerticalAlignment="Center"/>
+                                        <ComboBox ItemsSource="{Binding Periodos}" SelectedItem="{Binding PeriodoSeleccionado}" MinWidth="240"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <ScrollViewer Grid.Row="1">
+                                    <StackPanel Spacing="14">
+                                        <!-- Partida 1: Compra del Activo -->
+                                        <Border Background="#141418" CornerRadius="6" Padding="12" BorderBrush="#2A2A32" BorderThickness="1">
+                                            <StackPanel Spacing="8">
+                                                <TextBlock Text="PARTIDA NÚMERO 1 · Compra e Ingreso de Activo" FontSize="13" FontWeight="SemiBold" Foreground="#F3F4F6"/>
+                                                <TextBlock Text="{Binding ConceptoPartidaCompra}" FontStyle="Italic" FontSize="12" Foreground="#A1A1AA" TextWrapping="Wrap"/>
+
+                                                <DataGrid ItemsSource="{Binding PartidaCompraLineas}" AutoGenerateColumns="False" IsReadOnly="True" GridLinesVisibility="Horizontal">
+                                                    <DataGrid.Columns>
+                                                        <DataGridTemplateColumn Width="84">
+                                                            <DataGridTemplateColumn.Header>
+                                                                <TextBlock Text="Código"/>
+                                                            </DataGridTemplateColumn.Header>
+                                                            <DataGridTemplateColumn.CellTemplate>
+                                                                <DataTemplate DataType="models:AsientoLinea">
+                                                                    <TextBlock Classes="num" Text="{Binding CodigoCuenta}" VerticalAlignment="Center" Margin="8,0" />
+                                                                </DataTemplate>
+                                                            </DataGridTemplateColumn.CellTemplate>
+                                                        </DataGridTemplateColumn>
+                                                        <DataGridTemplateColumn Width="*">
+                                                            <DataGridTemplateColumn.Header>
+                                                                <TextBlock Text="Cuenta Contable"/>
+                                                            </DataGridTemplateColumn.Header>
+                                                            <DataGridTemplateColumn.CellTemplate>
+                                                                <DataTemplate DataType="models:AsientoLinea">
+                                                                    <TextBlock Text="{Binding NombreCuenta}" VerticalAlignment="Center" Margin="8,0" />
+                                                                </DataTemplate>
+                                                            </DataGridTemplateColumn.CellTemplate>
+                                                        </DataGridTemplateColumn>
+                                                        <DataGridTemplateColumn Width="135">
+                                                            <DataGridTemplateColumn.Header>
+                                                                <TextBlock Text="Debe (Q)" HorizontalAlignment="Right" Margin="0,0,10,0"/>
+                                                            </DataGridTemplateColumn.Header>
+                                                            <DataGridTemplateColumn.CellTemplate>
+                                                                <DataTemplate DataType="models:AsientoLinea">
+                                                                    <TextBlock Classes="num" Text="{Binding Debe, StringFormat='Q {0:N2}'}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                                                </DataTemplate>
+                                                            </DataGridTemplateColumn.CellTemplate>
+                                                        </DataGridTemplateColumn>
+                                                        <DataGridTemplateColumn Width="135">
+                                                            <DataGridTemplateColumn.Header>
+                                                                <TextBlock Text="Haber (Q)" HorizontalAlignment="Right" Margin="0,0,10,0"/>
+                                                            </DataGridTemplateColumn.Header>
+                                                            <DataGridTemplateColumn.CellTemplate>
+                                                                <DataTemplate DataType="models:AsientoLinea">
+                                                                    <TextBlock Classes="num" Text="{Binding Haber, StringFormat='Q {0:N2}'}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                                                </DataTemplate>
+                                                            </DataGridTemplateColumn.CellTemplate>
+                                                        </DataGridTemplateColumn>
+                                                    </DataGrid.Columns>
+                                                </DataGrid>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <!-- Partida 2: Ajuste por Depreciación -->
+                                        <Border Background="#141418" CornerRadius="6" Padding="12" BorderBrush="#2A2A32" BorderThickness="1">
+                                            <StackPanel Spacing="8">
+                                                <TextBlock Text="PARTIDA DE DEPRECIACIÓN CONTABLE · Período seleccionado" FontSize="13" FontWeight="SemiBold" Foreground="#F3F4F6"/>
+                                                <TextBlock Text="{Binding ConceptoPartidaDepreciacion}" FontStyle="Italic" FontSize="12" Foreground="#A1A1AA" TextWrapping="Wrap"/>
+
+                                                <TextBlock Text="{Binding AvisoPeriodoContable}"
+                                                           IsVisible="{Binding AvisoPeriodoContable, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                           Foreground="#FBBF24" FontSize="12" TextWrapping="Wrap"/>
+
+                                                <DataGrid ItemsSource="{Binding PartidaDepreciacionLineas}" AutoGenerateColumns="False" IsReadOnly="True" GridLinesVisibility="Horizontal">
+                                                    <DataGrid.Columns>
+                                                        <DataGridTemplateColumn Width="84">
+                                                            <DataGridTemplateColumn.Header>
+                                                                <TextBlock Text="Código"/>
+                                                            </DataGridTemplateColumn.Header>
+                                                            <DataGridTemplateColumn.CellTemplate>
+                                                                <DataTemplate DataType="models:AsientoLinea">
+                                                                    <TextBlock Classes="num" Text="{Binding CodigoCuenta}" VerticalAlignment="Center" Margin="8,0" />
+                                                                </DataTemplate>
+                                                            </DataGridTemplateColumn.CellTemplate>
+                                                        </DataGridTemplateColumn>
+                                                        <DataGridTemplateColumn Width="*">
+                                                            <DataGridTemplateColumn.Header>
+                                                                <TextBlock Text="Cuenta Contable"/>
+                                                            </DataGridTemplateColumn.Header>
+                                                            <DataGridTemplateColumn.CellTemplate>
+                                                                <DataTemplate DataType="models:AsientoLinea">
+                                                                    <TextBlock Text="{Binding NombreCuenta}" VerticalAlignment="Center" Margin="8,0" />
+                                                                </DataTemplate>
+                                                            </DataGridTemplateColumn.CellTemplate>
+                                                        </DataGridTemplateColumn>
+                                                        <DataGridTemplateColumn Width="135">
+                                                            <DataGridTemplateColumn.Header>
+                                                                <TextBlock Text="Debe (Q)" HorizontalAlignment="Right" Margin="0,0,10,0"/>
+                                                            </DataGridTemplateColumn.Header>
+                                                            <DataGridTemplateColumn.CellTemplate>
+                                                                <DataTemplate DataType="models:AsientoLinea">
+                                                                    <TextBlock Classes="num" Text="{Binding Debe, StringFormat='Q {0:N2}'}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                                                </DataTemplate>
+                                                            </DataGridTemplateColumn.CellTemplate>
+                                                        </DataGridTemplateColumn>
+                                                        <DataGridTemplateColumn Width="135">
+                                                            <DataGridTemplateColumn.Header>
+                                                                <TextBlock Text="Haber (Q)" HorizontalAlignment="Right" Margin="0,0,10,0"/>
+                                                            </DataGridTemplateColumn.Header>
+                                                            <DataGridTemplateColumn.CellTemplate>
+                                                                <DataTemplate DataType="models:AsientoLinea">
+                                                                    <TextBlock Classes="num" Text="{Binding Haber, StringFormat='Q {0:N2}'}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                                                </DataTemplate>
+                                                            </DataGridTemplateColumn.CellTemplate>
+                                                        </DataGridTemplateColumn>
+                                                    </DataGrid.Columns>
+                                                </DataGrid>
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </Grid>
+                        </TabItem>
+
+                        <!-- Pestaña 3: Conciliación Fiscal de ISR -->
+                        <TabItem Header="Conciliación ISR">
+                            <Grid RowDefinitions="Auto,*" Margin="0,10,0,0">
+                                <!-- Selector de período contextual -->
+                                <Border Grid.Row="0" Background="#141418" CornerRadius="6" Padding="10,8" Margin="0,0,0,12" BorderBrush="#2A2A32" BorderThickness="1">
+                                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                        <TextBlock Text="Período a conciliar:" FontSize="12.5" Foreground="#D4D4D8" VerticalAlignment="Center"/>
+                                        <ComboBox ItemsSource="{Binding Periodos}" SelectedItem="{Binding PeriodoSeleccionado}" MinWidth="240"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <ScrollViewer Grid.Row="1">
+                                    <StackPanel Spacing="12">
+                                        <StackPanel Spacing="3">
+                                            <TextBlock Text="Conciliación de Impuesto Sobre la Renta (Decreto 10-2012)" FontSize="14.5" FontWeight="SemiBold" Foreground="#F3F4F6"/>
+                                            <TextBlock Text="Comparación de cuotas del período seleccionado. Impacto estimado al 25% para el régimen sobre utilidades." FontSize="12" Foreground="#A1A1AA" TextWrapping="Wrap"/>
+                                        </StackPanel>
+
+                                        <Grid ColumnDefinitions="*,12,*" RowDefinitions="Auto,12,Auto,12,Auto">
+                                            <!-- Depreciación Contable -->
+                                            <Border Grid.Row="0" Grid.Column="0" Background="#141418" CornerRadius="6" Padding="14" BorderBrush="#2A2A32" BorderThickness="1">
+                                                <StackPanel Spacing="5">
+                                                    <TextBlock Text="Depreciación contable del período" FontSize="12" Foreground="#9CA3AF"/>
+                                                    <TextBlock Text="{Binding CuotaContablePeriodo, StringFormat='Q {0:N2}'}" FontSize="18" FontWeight="Bold" Foreground="#F3F4F6"/>
+                                                    <TextBlock Text="Cuota registrada en libros según la tasa contable aplicada." FontSize="11.5" Foreground="#A1A1AA" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </Border>
+
+                                            <!-- Depreciación Fiscal Deducible -->
+                                            <Border Grid.Row="0" Grid.Column="2" Background="#141418" CornerRadius="6" Padding="14" BorderBrush="#2A2A32" BorderThickness="1">
+                                                <StackPanel Spacing="5">
+                                                    <TextBlock Text="Depreciación fiscal deducible" FontSize="12" Foreground="#9CA3AF"/>
+                                                    <TextBlock Text="{Binding CuotaFiscalDeduciblePeriodo, StringFormat='Q {0:N2}'}" FontSize="18" FontWeight="Bold" Foreground="#10B981"/>
+                                                    <TextBlock Text="Monto dentro del límite legal deducible (Art. 28 Dto. 10-2012)." FontSize="11.5" Foreground="#A1A1AA" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </Border>
+
+                                            <!-- Gasto No Deducible -->
+                                            <Border Grid.Row="2" Grid.Column="0" Background="#141418" CornerRadius="6" Padding="14" BorderBrush="#2A2A32" BorderThickness="1">
+                                                <StackPanel Spacing="5">
+                                                    <TextBlock Text="Gasto no deducible del período" FontSize="12" Foreground="#9CA3AF"/>
+                                                    <TextBlock Text="{Binding GastoNoDeducibleIsr, StringFormat='Q {0:N2}'}" FontSize="18" FontWeight="Bold" Foreground="#F87171"/>
+                                                    <TextBlock Text="Exceso sobre el porcentaje máximo legal deducible (Art. 28)." FontSize="11.5" Foreground="#A1A1AA" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </Border>
+
+                                            <!-- ISR Adicional -->
+                                            <Border Grid.Row="2" Grid.Column="2" Background="#141418" CornerRadius="6" Padding="14" BorderBrush="#2A2A32" BorderThickness="1">
+                                                <StackPanel Spacing="5">
+                                                    <TextBlock Text="Impacto estimado de ISR (25%)" FontSize="12" Foreground="#9CA3AF"/>
+                                                    <TextBlock Text="{Binding IsradicionalGastoNoDeducible, StringFormat='Q {0:N2}'}" FontSize="18" FontWeight="Bold" Foreground="#FBBF24"/>
+                                                    <TextBlock Text="ISR adicional por no poder deducir la diferencia en la DJ Anual." FontSize="11.5" Foreground="#A1A1AA" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </Border>
+
+                                            <!-- Escudo Fiscal -->
+                                            <Border Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="3" Background="#141418" CornerRadius="6" Padding="14" BorderBrush="#2A2A32" BorderThickness="1">
+                                                <StackPanel Spacing="5">
+                                                    <TextBlock Text="Escudo fiscal ISR estimado (25%)" FontSize="12" Foreground="#9CA3AF"/>
+                                                    <TextBlock Text="{Binding EscudoFiscalIsr, StringFormat='Q {0:N2}'}" FontSize="18" FontWeight="Bold" Foreground="#10B981"/>
+                                                    <TextBlock Text="Ahorro fiscal estimado sobre la depreciación deducible en el régimen sobre utilidades." FontSize="11.5" Foreground="#A1A1AA" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </Grid>
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </Grid>
+                        </TabItem>
+
+                        <!-- Pestaña 4: Historial -->
+                        <TabItem Header="Historial">
+                            <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" Margin="0,10,0,0">
+                                <TextBlock Text="Seleccione un cálculo guardado para consultar sus resultados y exportarlo." Foreground="#D4D4D8" TextWrapping="Wrap"/>
+                                <TextBlock Grid.Row="1" Text="{Binding RutaHistorial}" Foreground="#9CA3AF" TextWrapping="Wrap" FontSize="11.5" Margin="0,6"/>
+                                <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="0,4,0,8">
+                                    <Button Content="Actualizar" Command="{Binding CargarHistorialCommand}"/>
+                                    <Button Content="Importar JSON…" Command="{Binding ImportarHistorialCommand}"/>
+                                    <Button Content="Migrar historial antiguo" Command="{Binding MigrarHistorialCommand}"/>
+                                </StackPanel>
+                                <TextBlock Grid.Row="3" Text="Importar conserva el original. Migrar convierte el archivo activo y crea un respaldo. Los cálculos anteriores no se recalculan."
+                                           Foreground="#A1A1AA" TextWrapping="Wrap" FontSize="11.5" Margin="0,0,0,8"/>
+                                <ListBox Grid.Row="4" ItemsSource="{Binding Historial}" SelectedItem="{Binding ActivoSeleccionado}"
+                                         Background="#141418" BorderBrush="#2A2A32" BorderThickness="1" CornerRadius="6"/>
+                            </Grid>
+                        </TabItem>
+                    </TabControl>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- Toast flotante temporal (esquina inferior derecha) -->
+        <Border IsVisible="{Binding ToastVisible}"
+                Classes.error="{Binding EsMensajeError}"
+                HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                Margin="24" MaxWidth="440"
+                CornerRadius="8" Padding="14,10"
+                BoxShadow="0 8 24 0 #80000000">
+            <Border.Styles>
+                <Style Selector="Border">
+                    <Setter Property="Background" Value="#064E3B" />
+                    <Setter Property="BorderBrush" Value="#10B981" />
+                    <Setter Property="BorderThickness" Value="1" />
+                </Style>
+                <Style Selector="Border.error">
+                    <Setter Property="Background" Value="#451A1A" />
+                    <Setter Property="BorderBrush" Value="#EF4444" />
+                </Style>
+            </Border.Styles>
+            <Grid ColumnDefinitions="*,10,Auto">
+                <TextBlock Grid.Column="0" Text="{Binding MensajeEstado}" TextWrapping="Wrap" FontSize="12.5" FontWeight="Medium" VerticalAlignment="Center">
+                    <TextBlock.Styles>
+                        <Style Selector="TextBlock">
+                            <Setter Property="Foreground" Value="#D1FAE5" />
+                        </Style>
+                        <Style Selector="Border.error TextBlock">
+                            <Setter Property="Foreground" Value="#FECACA" />
+                        </Style>
+                    </TextBlock.Styles>
+                </TextBlock>
+                <Button Grid.Column="2" Content="✕" Command="{Binding CerrarToastCommand}"
+                        Background="Transparent" BorderThickness="0" Padding="6,2"
+                        Foreground="#E4E4E7" FontSize="12" VerticalAlignment="Center"/>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

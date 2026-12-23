@@ -1,0 +1,6 @@
+bin/
+obj/
+.docker-data/
+datos_depreciacion.json
+*.bak
+*.tmp

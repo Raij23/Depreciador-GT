@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+**/publish*/
+**/.docker-data/
+.vs/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.user
+*.suo
+*.bak
+*.tmp
+*.lock
+!packages.lock.json
